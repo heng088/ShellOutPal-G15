@@ -1,30 +1,39 @@
-
+from pathlib import Path
+from contextlib import contextmanager
 import tkinter as tk
 from tkinter import ttk, messagebox
 import sqlite3
 from datetime import datetime
 
 # Database connection
+DB_PATH = Path(__file__).resolve().parent / "shelloutpal.db"
+
 def connect_db():
-    return sqlite3.connect("shelloutpal.db")
+    return sqlite3.connect(DB_PATH)
+
+@contextmanager
+def database_connection():
+    conn = connect_db()
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 # Create database table
 def setup_database():
-    conn = connect_db()
-    cursor = conn.cursor()
+    with database_connection() as conn:
+        cursor = conn.cursor()
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            user_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT NOT NULL UNIQUE,
-            full_name TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        )
-    """)
-
-    conn.commit()
-    conn.close()
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                full_name TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
 
 selected_user_id = None
 
@@ -39,17 +48,28 @@ def create_profile():
         )
         return
 
+    if len(username) > 30:
+        messagebox.showwarning(
+            "Warning",
+            "Username cannot exceed 30 characters."
+        )
+        return
+
+    if len(fullname) > 50:
+        messagebox.showwarning(
+            "Warning",
+            "Full Name cannot exceed 50 characters."
+        )
+        return
+
     try:
-        conn = connect_db()
-        cursor = conn.cursor()
+        with database_connection() as conn:
+            cursor = conn.cursor()
 
-        cursor.execute("""
-            INSERT INTO users (username, full_name, created_at)
-            VALUES (?, ?, ?)
-        """, (username, fullname, datetime.now().isoformat()))
-
-        conn.commit()
-        conn.close()
+            cursor.execute("""
+                INSERT INTO users (username, full_name, created_at)
+                VALUES (?, ?, ?)
+            """, (username, fullname, datetime.now().isoformat()))
 
         messagebox.showinfo("Success", "Profile created!")
         refresh_profiles()
@@ -65,18 +85,18 @@ def refresh_profiles():
     for item in profile_table.get_children():
         profile_table.delete(item)
 
-    conn = connect_db()
-    cursor = conn.cursor()
+    with database_connection() as conn:
+        cursor = conn.cursor()
 
-    cursor.execute("""
-        SELECT user_id, username, full_name
-        FROM users
-    """)
+        cursor.execute("""
+            SELECT user_id, username, full_name
+            FROM users
+        """)
 
-    for profile in cursor.fetchall():
+        profiles = cursor.fetchall()
+
+    for profile in profiles:
         profile_table.insert("", "end", values=profile)
-
-    conn.close()
 
 
 # Select profile
@@ -116,18 +136,29 @@ def update_profile():
         )
         return
 
+    if len(username) > 30:
+        messagebox.showwarning(
+            "Warning",
+            "Username cannot exceed 30 characters."
+        )
+        return
+
+    if len(fullname) > 50:
+        messagebox.showwarning(
+            "Warning",
+            "Full Name cannot exceed 50 characters."
+        )
+        return
+    
     try:
-        conn = connect_db()
-        cursor = conn.cursor()
+        with database_connection() as conn:
+            cursor = conn.cursor()
 
-        cursor.execute("""
-            UPDATE users
-            SET username = ?, full_name = ?
-            WHERE user_id = ?
-        """, (username, fullname, selected_user_id))
-
-        conn.commit()
-        conn.close()
+            cursor.execute("""
+                UPDATE users
+                SET username = ?, full_name = ?
+                WHERE user_id = ?
+            """, (username, fullname, selected_user_id))
 
         messagebox.showinfo(
             "Success",
@@ -135,12 +166,14 @@ def update_profile():
         )
 
         refresh_profiles()
+        clear_fields()
 
     except sqlite3.IntegrityError:
         messagebox.showerror(
             "Error",
             "Username already exists!"
         )
+
 
 # Delete profile
 def delete_profile():
@@ -161,16 +194,13 @@ def delete_profile():
     if not confirm:
         return
 
-    conn = connect_db()
-    cursor = conn.cursor()
+    with database_connection() as conn:
+        cursor = conn.cursor()
 
-    cursor.execute(
-        "DELETE FROM users WHERE user_id = ?",
-        (selected_user_id,)
-    )
-
-    conn.commit()
-    conn.close()
+        cursor.execute(
+            "DELETE FROM users WHERE user_id = ?",
+            (selected_user_id,)
+        )
 
     selected_user_id = None
 
