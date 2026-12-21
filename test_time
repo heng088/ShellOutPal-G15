@@ -1,0 +1,14 @@
+import TRANSACTION
+from TRANSACTION import ACCOUNT_BANK
+import SAVINGS
+
+
+
+
+username, password, wrong_attempt, password_attempt = TRANSACTION.PLACEHOLDER_username()
+TRANSACTION.ACCOUNT_creation(username)
+TRANSACTION.TRANSACTION_deposit(username, password, wrong_attempt, password_attempt)
+TRANSACTION.TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt)
+SAVINGS.SAVING_GOAL_creator(username)
+SAVINGS.SPENDING_GOAL_creator(username)
+print(ACCOUNT_BANK)
