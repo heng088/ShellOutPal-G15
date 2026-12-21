@@ -1,6 +1,7 @@
 import math  #avoid infinity and nan (not a number)
 import tkinter as tk #unused yet
 import time
+import datetime #soon to be used!
 
 ACCOUNT_BANK = {}
 max_decimals = 2
@@ -43,7 +44,10 @@ def PLACEHOLDER_password_input(password, wrong_attempt, password_attempt, waitin
 
 
 def ACCOUNT_creation(username):
-    ACCOUNT_BANK[username] = {"balance" : 0, "saving_goal" : 0, "saving_goal_progress" : 0, "deposit_limit" : 10000, "transaction_limit" : 10000}
+    ACCOUNT_BANK[username] = {"balance" : 0, "saving_goal" : 0, "saving_goal_progress" : 0, 
+                              "spending_goal" : {"monday" : 0, "tuesday" : 0, "wednesday" : 0, "thursday" : 0, "friday" : 0, "saturday" : 0, "sunday" : 0},
+                              "spending_current" : {"monday" : 0, "tuesday" : 0, "wednesday" : 0, "thursday" : 0, "friday" : 0, "saturday" : 0, "sunday" : 0}, 
+                              "deposit_limit" : 10000, "transaction_limit" : 10000, "transaction_daily" : 0}
     return ACCOUNT_BANK[username]
 
 def TRANSACTION_deposit_limit():
@@ -70,7 +74,7 @@ def TRANSACTION_deposit_limit():
 def TRANSACTION_deposit(username, password, wrong_attempt, password_attempt):
     while True: 
         try: 
-            deposit_amount = float(input("Enter deposit amount (RM) [max value: 25000]: "))
+            deposit_amount = float(input("Enter deposit amount (RM) [min value: 50] [max value: 25000]: "))
         except ValueError:
             print("Please enter numbers only (e.g. 100, 499.99). ")
             continue
@@ -82,6 +86,9 @@ def TRANSACTION_deposit(username, password, wrong_attempt, password_attempt):
         if deposit_amount <= 0:
             print("Please enter a valid amount. ")
             continue
+
+        if deposit_amount > 0 and deposit_amount <= 50:
+            print("Deposit amount is too low. ")
 
         if deposit_amount > 25000:
             print("Deposit amount exceeds the maximum limit.")
@@ -103,7 +110,7 @@ def TRANSACTION_deposit(username, password, wrong_attempt, password_attempt):
 def TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt):
      while True: 
         try: 
-            withdraw_amount = float(input("Enter withdraw amount (RM) [min value: 10]: "))
+            withdraw_amount = float(input("Enter withdraw amount (RM) [min value: 1]: "))
         except ValueError:
             print("Please enter numbers only (e.g. 100, 499.99). ")
             continue
@@ -112,7 +119,7 @@ def TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt):
             print("Please enter a  valid amount.")
             continue
           
-        if withdraw_amount < 10:
+        if withdraw_amount < 1:
             print("Withdraw amount is too low. ")
             continue
           
@@ -124,22 +131,26 @@ def TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt):
             print("Maximum 2 decimal places. Try again. ")
             continue
           
-        if withdraw_amount >= 10:
+        if withdraw_amount >= 1:
             PLACEHOLDER_password_input(password, wrong_attempt, password_attempt, 60)
             #print(f"RM{withdraw_amount} has been withdrawn.")
             #TRANSACTION_withdraw_description = input("Transaction description goes here")
             pass
 
+
         if withdraw_amount > ACCOUNT_BANK[username]["balance"]:
-            print("Insufficient money to withdraw. ")
+            print("Insufficient money to withdraw. Do you wish to cancel transaction?")
+            withdraw_cancel_validation = input("Please enter 'yes' or 'no': ").lower()
+            if withdraw_cancel_validation == "yes":
+                print("Transaction has been cancelled. ")
+                break
+            elif withdraw_cancel_validation == "no":
+                print("Resuming...")
+            else: 
+                print("Invalid input. ")
+                continue
             continue
 
+        ACCOUNT_BANK[username]["transaction_daily"] = withdraw_amount
         ACCOUNT_BANK[username]["balance"] -= withdraw_amount
         break
-        
-
-username, password, wrong_attempt, password_attempt = PLACEHOLDER_username()
-ACCOUNT_creation(username)
-TRANSACTION_deposit(username, password, wrong_attempt, password_attempt)
-TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt)
-print(ACCOUNT_BANK)
