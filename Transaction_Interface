@@ -1,0 +1,40 @@
+def interface():
+    while True:
+        print("image a really awsome Ui thingymajiggy ")
+        print("use help for Command lists")
+        print("")
+        hi = input("what would you like to do :3? :")
+
+        if hi == "transaction":
+            print("")
+            TRANSACTION_deposit(username, password, wrong_attempt, password_attempt)
+            TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt)
+            print(ACCOUNT_BANK)
+            print("")
+            hi = input("try using the command ( banking ):")
+            
+        elif hi =="banking":
+            print("")
+            print(ACCOUNT_BANK)
+            print(backup)
+            print("")
+            hi = input("What else would you like to request?:")
+                
+        elif hi =="help":
+            print("")
+            print("commands are :")
+            print("transaction")
+            print("banking")
+            print("exit")
+            print("")
+            hi = input("Enter a command:  ")
+
+        elif hi =="exit":
+            print("")
+            print("Goodbai")
+            break
+                    
+        else:
+            print("")
+            print("wuh?")
+            hi = input("Please try again, if you have any issues, use help : ")
