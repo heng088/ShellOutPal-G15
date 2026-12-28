@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import sqlite3
 from datetime import datetime
+from auth import change_password
 
 # Database connection
 DB_PATH = Path(__file__).resolve().parent / "shelloutpal.db"
@@ -31,9 +32,17 @@ def setup_database():
                 user_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT NOT NULL UNIQUE,
                 full_name TEXT NOT NULL,
+                email TEXT,
                 created_at TEXT NOT NULL
             )
         """)
+
+        cursor.execute("PRAGMA table_info(users)")
+        columns = [column[1] for column in cursor.fetchall()]
+
+        if "email" not in columns:
+            cursor.execute("ALTER TABLE users ADD COLUMN email TEXT")
+
 
 selected_user_id = None
 
@@ -221,13 +230,110 @@ def clear_fields():
     username_entry.delete(0, tk.END)
     fullname_entry.delete(0, tk.END)
 
+# Change Password GUI
+def change_password_gui():
+    if selected_user_id is None:
+        messagebox.showwarning(
+            "Warning",
+            "Please select a profile first."
+        )
+        return
+
+    username = username_entry.get().strip()
+
+    password_window = tk.Toplevel(root)
+    password_window.title("Change Password")
+    password_window.geometry("350x300")
+
+    tk.Label(
+        password_window,
+        text="Change Password",
+        font=("Arial", 16)
+    ).pack(pady=15)
+
+    tk.Label(password_window, text="Old Password").pack()
+    old_password_entry = tk.Entry(password_window, show="*")
+    old_password_entry.pack()
+
+    tk.Label(password_window, text="New Password").pack()
+    new_password_entry = tk.Entry(password_window, show="*")
+    new_password_entry.pack()
+
+    tk.Label(password_window, text="Confirm New Password").pack()
+    confirm_password_entry = tk.Entry(password_window, show="*")
+    confirm_password_entry.pack()
+
+    def toggle_password():
+        if old_password_entry.cget("show") == "*":
+            old_password_entry.config(show="")
+            new_password_entry.config(show="")
+            confirm_password_entry.config(show="")
+            show_password_button.config(text="Hide Password")
+        else:
+            old_password_entry.config(show="*")
+            new_password_entry.config(show="*")
+            confirm_password_entry.config(show="*")
+            show_password_button.config(text="Show Password")
+
+    show_password_button = tk.Button(
+        password_window,
+        text="Show Password",
+        command=toggle_password
+    )
+    show_password_button.pack(pady=5)
+
+    def submit_change():
+        old_password = old_password_entry.get()
+        new_password = new_password_entry.get()
+        confirm_password = confirm_password_entry.get()
+
+        if not old_password or not new_password or not confirm_password:
+            messagebox.showerror("Error", "Please fill in all fields.")
+            return
+
+        if len(new_password) < 8:
+            messagebox.showerror(
+                "Error",
+                "Password must be at least 8 characters long"
+            )
+            return
+
+        if not any(char.isalpha() for char in new_password):
+            messagebox.showerror(
+                "Error",
+                "Password must contain at least one letter"
+            )
+            return
+
+        if not any(char.isdigit() for char in new_password):
+            messagebox.showerror(
+                "Error",
+                "Password must contain at least one number"
+            )
+            return
+
+        if new_password != confirm_password:
+            messagebox.showerror("Error", "New passwords do not match.")
+            return
+
+        if change_password(username, old_password, new_password):
+            messagebox.showinfo("Success", "Password changed successfully!")
+            password_window.destroy()
+        else:
+            messagebox.showerror("Error", "Incorrect old password.")
+
+    tk.Button(
+        password_window,
+        text="Change Password",
+        command=submit_change
+    ).pack(pady=15)
 
 # Main window
 setup_database()
 
 root = tk.Tk()
 root.title("ShellOutPal - Profile Management")
-root.geometry("650x480")
+root.geometry("650x550")
 
 tk.Label(
     root, text="ShellOutPal",
@@ -280,6 +386,14 @@ tk.Button(
     command=delete_profile,
     width=18
 ).grid(row=4, column=1, pady=8, sticky="w")
+
+# Change Password button
+tk.Button(
+    form,
+    text="Change Password",
+    command=change_password_gui,
+    width=18
+).grid(row=5, column=1, pady=8, sticky="w")
 
 # Profile display
 table_frame = tk.LabelFrame(
