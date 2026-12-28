@@ -13,32 +13,23 @@ max_deposit_amount = 5000
 #username = create_account()
 
 #placeholder
-def PLACEHOLDER_username():
-    username = input("Enter username: ")
-    password = input("Enter password: ")
+def PLACEHOLDER_username(username, password):
     wrong_attempt=0
     password_attempt = 3
     return username, password, wrong_attempt, password_attempt
 
-def PLACEHOLDER_password_input(password, wrong_attempt, password_attempt, waiting_time):
-    while True:
-        if wrong_attempt == password_attempt: 
-                    print(f"Too many failed attempts. Please try again in {waiting_time} seconds.")
-                    time.sleep(waiting_time)
-                    waiting_time *= 2 #Maybe for final password, have timer be 1, 2, 5, 10 minutes and then forced logout?
-                    wrong_attempt = 2
-                    continue
-        
-        password_checker = input("Please enter your password: ")
+def PLACEHOLDER_password_input(password, wrong_attempt, password_attempt, waiting_time, password_checker):
+    if wrong_attempt >= password_attempt: 
+        return False, wrong_attempt, "Too many failed attempts. "
 
-        if password_checker != password:
-            wrong_attempt += 1
-            print(f"Wrong password. {3-wrong_attempt} tries remaining. ")
-            continue
+    if password_checker != password:
+        wrong_attempt += 1
+        return False, wrong_attempt, f"Wrong password. {3-wrong_attempt} tries remainings."
 
-        if password_checker == password: 
-            wrong_attempt = 0
-            break
+    wrong_attempt = 0
+    return True, wrong_attempt, "Password verified. "
+
+    
             
 
 
@@ -71,43 +62,40 @@ def TRANSACTION_deposit_limit():
 
 
 
-def TRANSACTION_deposit(username, password, wrong_attempt, password_attempt):
-    while True: 
+def TRANSACTION_deposit(username, password, wrong_attempt, password_attempt, deposit_amount, password_checker, validation = False):
         try: 
-            deposit_amount = float(input("Enter deposit amount (RM) [min value: 50] [max value: 25000]: "))
+            deposit_amount = float(deposit_amount)
         except ValueError:
-            print("Please enter numbers only (e.g. 100, 499.99). ")
-            continue
+            return False, "Please enter numbers only (e.g. 100, 499.99). ", wrong_attempt
 
         if not math.isfinite(deposit_amount):
-            print("Please enter a  valid amount.")
-            continue
+            return False, "Please enter a  valid amount. ", wrong_attempt
 
         if deposit_amount <= 0:
-            print("Please enter a valid amount. ")
-            continue
+            return False, "Please enter a valid amount. ", wrong_attempt
 
         if deposit_amount > 0 and deposit_amount <= 50:
-            print("Deposit amount is too low. ")
+            return False, "Deposit amount is too low. ", wrong_attempt
 
         if deposit_amount > 25000:
-            print("Deposit amount exceeds the maximum limit.")
-            continue
+            return False, "Deposit amount exceeds the maximum limit.", wrong_attempt
 
         if round(deposit_amount, 2) != deposit_amount:
-            print("Maximum 2 decimal places. Try again. ")
-            continue
+            return False, "Maximum 2 decimal places. Try again. ", wrong_attempt
 
-        if deposit_amount > 50:
-            PLACEHOLDER_password_input(password, wrong_attempt, password_attempt, 60)
-            pass
+        if validation: 
+            return True, "Valid deposit amount. ", wrong_attempt
+
+        verified, wrong_attempt, message = PLACEHOLDER_password_input(password, wrong_attempt, password_attempt, 60, password_checker)
             
         #TRANSACTION_deposit_description = input("Transaction description goes here")
+        if not verified: 
+            return False, message, wrong_attempt
         
         ACCOUNT_BANK[username]["balance"] += deposit_amount
-        break
+        return True, "Deposit successful! ", wrong_attempt
 
-def TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt):
+def TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt, password_checker):
      while True: 
         try: 
             withdraw_amount = float(input("Enter withdraw amount (RM) [min value: 1]: "))
@@ -132,7 +120,7 @@ def TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt):
             continue
           
         if withdraw_amount >= 1:
-            PLACEHOLDER_password_input(password, wrong_attempt, password_attempt, 60)
+            PLACEHOLDER_password_input(password, wrong_attempt, password_attempt, 60, password_checker)
             #print(f"RM{withdraw_amount} has been withdrawn.")
             #TRANSACTION_withdraw_description = input("Transaction description goes here")
             pass
@@ -153,4 +141,6 @@ def TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt):
 
         ACCOUNT_BANK[username]["transaction_daily"] = withdraw_amount
         ACCOUNT_BANK[username]["balance"] -= withdraw_amount
+        TRANSACTION_weekday = datetime.datetime.today().strftime("%A").lower()
+        ACCOUNT_BANK[username]["spending_current"][TRANSACTION_weekday] += withdraw_amount
         break

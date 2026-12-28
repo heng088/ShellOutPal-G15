@@ -8,11 +8,6 @@ from TRANSACTION import ACCOUNT_BANK
 
 day_current = datetime.datetime.today()  #still unused. 
 
-def SAVING_GOAL_creator(username):
-    ACCOUNT_BANK[username]["saving_goal"] = int(input("Enter your savings goal: "))
-    print(f"Current savings goal: RM{ACCOUNT_BANK[username]["saving_goal"]}")
-    return
-
 def SPENDING_GOAL_creator(username): 
     SpendingGoal = int(input("Enter your maximum spending goal: "))
     day_pool = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]

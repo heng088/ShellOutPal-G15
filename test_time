@@ -1,14 +1,171 @@
 import TRANSACTION
 from TRANSACTION import ACCOUNT_BANK
 import SAVINGS
+import tkinter as tk
+
+window = tk.Tk()
+window.geometry("500x500")
+
+#Frame
+FRAME_dashboard = tk.Frame(window)
+FRAME_deposit = tk.Frame(window)
+FRAME_withdraw = tk.Frame(window)
+
+username = ""
+password = ""
+wrong_attempt = 0
+password_attempt = 3
+
+#Login displays
+DISPLAY_username = tk.Label(window, text="Enter your username")
+DISPLAY_username.pack()
+INPUT_username = tk.Entry(window)
+INPUT_username.pack()
+
+DISPLAY_password = tk.Label(window, text="Enter your password")
+DISPLAY_password.pack()
+INPUT_password = tk.Entry(window)
+INPUT_password.pack()
+
+#Global variables
+password_shown = False
+INPUT_deposit = None
+
+def ACCOUNT_CREATION():
+    global username, password, wrong_attempt, password_attempt
+
+    username = INPUT_username.get()
+    password = INPUT_password.get()
+
+    username, password, wrong_attempt, password_attempt = TRANSACTION.PLACEHOLDER_username(username, password)
+    TRANSACTION.ACCOUNT_creation(username)
+    balance = TRANSACTION.ACCOUNT_BANK[username]["balance"]
+
+    DISPLAY_username.destroy()
+    INPUT_username.destroy()
+    DISPLAY_password.destroy()
+    INPUT_password.destroy()
+    BUTTON_SIGNUP.destroy()
+
+    HOMEPAGE(username)
+    SHOW_DASHBOARD()
+
+def HOMEPAGE(username):
+    balance = TRANSACTION.ACCOUNT_BANK[username]["balance"]
+
+    DISPLAY_balance = tk.Label(
+            FRAME_dashboard,
+            text = f"Balance: RM {balance:.2f}", 
+            font = ("Arial", 20)
+        )
+    
+    DISPLAY_balance.pack()
+
+    BUTTON_deposit = tk.Button(
+        FRAME_dashboard, 
+        text = "DEPOSIT",
+        command=SHOW_DEPOSIT
+    )
+    BUTTON_deposit.pack()
+
+    BUTTON_withdraw = tk.Button(
+        FRAME_dashboard,
+        text = "WITHDRAW",
+        command = SHOW_WITHDRAW
+    )
+    BUTTON_withdraw.pack()
+
+    
+
+def SHOW_DASHBOARD():
+    FRAME_deposit.pack_forget()
+    FRAME_withdraw.pack_forget()
+    FRAME_dashboard.pack()
+
+def SHOW_DEPOSIT():
+    FRAME_dashboard.pack_forget()
+    FRAME_withdraw.pack_forget()
+    FRAME_deposit.pack()
+
+    PAGE_DEPOSIT()
+
+def PAGE_DEPOSIT(): 
+    global INPUT_deposit
+
+    DISPLAY_deposit = tk.Label(
+        FRAME_deposit, 
+        text="Enter deposit amount (RM): "
+    )
+    DISPLAY_deposit.pack()
+
+    INPUT_deposit = tk.Entry(FRAME_deposit)
+    INPUT_deposit.pack()
+
+    BUTTON_nav_password = tk.Button(
+        FRAME_deposit, 
+        text = "Proceed", 
+        command = SHOW_PASSWORD
+    )
+    BUTTON_nav_password.pack()
+
+def SHOW_WITHDRAW():
+    FRAME_dashboard.pack_forget()
+    FRAME_deposit.pack_forget()
+    FRAME_withdraw.pack()
+
+def SHOW_PASSWORD(): 
+    global password_shown, INPUT_password, wrong_attempt
+
+    if password_shown: 
+        return
+
+    deposit_amount = INPUT_deposit.get()
+    print(deposit_amount) #terminal check
+
+    valid, message, wrong_attempt = TRANSACTION.TRANSACTION_deposit(
+        username, password, wrong_attempt, password_attempt, deposit_amount, "", validation = True
+    )
+
+    if not valid: 
+        print(message)
+        return
+
+    password_shown = True
+    
+    DISPLAY_password = tk.Label(
+        FRAME_deposit, 
+        text = "Enter your password: "
+    )
+    DISPLAY_password.pack()
+
+    INPUT_password = tk.Entry(FRAME_deposit, show = "*")
+    INPUT_password.pack()
+
+    BUTTON_confirm = tk.Button(
+        FRAME_deposit,
+        text = "Confirm deposit", 
+        command = VALIDATION_DEPOSIT
+    )
+    BUTTON_confirm.pack()
 
 
 
+def VALIDATION_DEPOSIT():
+    global wrong_attempt
 
-username, password, wrong_attempt, password_attempt = TRANSACTION.PLACEHOLDER_username()
-TRANSACTION.ACCOUNT_creation(username)
-TRANSACTION.TRANSACTION_deposit(username, password, wrong_attempt, password_attempt)
-TRANSACTION.TRANSACTION_withdraw(username, password, wrong_attempt, password_attempt)
-SAVINGS.SAVING_GOAL_creator(username)
-SAVINGS.SPENDING_GOAL_creator(username)
-print(ACCOUNT_BANK)
+    deposit_amount = INPUT_deposit.get()
+    password_checker = INPUT_password.get()
+
+    success, message, wrong_attempt = TRANSACTION.TRANSACTION_deposit(
+        username, password, wrong_attempt, password_attempt, deposit_amount, password_checker
+    )
+
+    print(message)
+
+
+
+BUTTON_SIGNUP = tk.Button(window, text="SIGN UP", command=ACCOUNT_CREATION)
+
+BUTTON_SIGNUP.pack()
+
+window.mainloop()
